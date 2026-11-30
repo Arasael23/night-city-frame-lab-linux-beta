@@ -453,6 +453,12 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			root := gameRoot(p)
 			out["path"] = root
 			out["game"] = isGameDir(root)
+			if why := gameDirWhy(root); why != "" {
+				out["why"] = why
+				if LinuxBeta { // in the terminal too, to copy into a bug report
+					fmt.Fprintf(os.Stderr, "Browse gave %q -> %q: %s\n", p, root, why)
+				}
+			}
 			taken := map[string]bool{}
 			for _, b := range s.Settings.Get().Builds {
 				taken[strings.ToLower(b.Name)] = true

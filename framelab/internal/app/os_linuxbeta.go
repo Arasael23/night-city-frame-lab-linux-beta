@@ -4,6 +4,7 @@ package app
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,3 +41,41 @@ func feltFromHitch(session string) int {
 	}
 	return n
 }
+
+// osPath: a folder path as a folder picker, a file manager, a terminal or Wine gives it, made into a
+// plain Linux path: file:// links, ~, Wine drive paths (Z:\home\me\... and the drive letters of the
+// usual Wine prefixes) and backslashes.
+func osPath(p string) string {
+	if strings.HasPrefix(p, "file://") {
+		if u, err := url.Parse(p); err == nil && u.Path != "" {
+			p = u.Path
+		}
+	}
+	if home, err := os.UserHomeDir(); err == nil && (p == "~" || strings.HasPrefix(p, "~/")) {
+		p = filepath.Join(home, p[1:])
+	}
+	if len(p) >= 2 && p[1] == ':' && (p[0]|0x20) >= 'a' && (p[0]|0x20) <= 'z' {
+		rest := strings.TrimLeft(strings.ReplaceAll(p[2:], `\`, "/"), "/")
+		drive := strings.ToLower(p[:2])
+		if drive == "z:" {
+			return "/" + rest
+		}
+		home, _ := os.UserHomeDir()
+		for _, pre := range []string{os.Getenv("WINEPREFIX"), filepath.Join(home, ".wine")} {
+			if pre == "" {
+				continue
+			}
+			if t, err := filepath.EvalSymlinks(filepath.Join(pre, "dosdevices", drive)); err == nil {
+				return filepath.Join(t, rest)
+			}
+		}
+		return p
+	}
+	if !strings.Contains(p, "/") && strings.Contains(p, `\`) {
+		p = strings.ReplaceAll(p, `\`, "/")
+	}
+	return p
+}
+
+// exeRel: where the game's exe sits in its folder, written the way this OS writes paths
+func exeRel() string { return "bin/x64/Cyberpunk2077.exe" }

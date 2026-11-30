@@ -15,7 +15,7 @@
 #                                 (needs PresentMon, and for 2.5E the WolvenKit console zip, see BUILD.md)
 set -e
 cd "$(dirname "$0")"
-VERSION=2.5.2
+VERSION=2.5.3
 # 2.5E: the E goes after the number (2.5.0E, 2.5.0E-test8)
 VERSION_E=$(echo "$VERSION" | sed "s/^\([0-9.]*\)/\1E/")
 PM_FILE=PresentMon-2.6.0-x64.exe
@@ -121,7 +121,7 @@ cp markers/cet/init.lua "$C/FrameLabMarkers/cet/"
 cp release/THIRD_PARTY-Linux.txt "$C/THIRD_PARTY.txt"
 cp release/licences/Saira-OFL.txt release/licences/JetBrains-Mono-OFL.txt release/licences/Jura-OFL.txt release/licences/uPlot.LICENSE.txt "$C/licences/"
 find out/pkg -type d -exec chmod 755 {} + && find out/pkg -type f -exec chmod 644 {} + && chmod 755 "$D/NightCityFrameLab"
-find out/pkg -exec touch -d "2026-11-19 00:00:00 UTC" {} +
+find out/pkg -exec touch -d "2026-11-30 00:00:00 UTC" {} +
 ( cd out/pkg && find "Night City Frame Lab" -type f | LC_ALL=C sort | TZ=UTC zip -X -D -q "../Night City Frame Lab $VERSION Linux beta.zip" -@ )
 rm -rf out/pkg
 sha256sum "out/Night City Frame Lab $VERSION Linux beta.zip"

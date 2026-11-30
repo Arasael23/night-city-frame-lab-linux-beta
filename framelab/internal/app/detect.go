@@ -5,6 +5,9 @@ package app
 // builds side by side, e.g. "Cyberpunk 2077 - Vanilla+"). Only folders with bin\x64\Cyberpunk2077.exe count.
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,7 +29,7 @@ func gameRoot(p string) string {
 	if p == "" {
 		return p
 	}
-	p = filepath.Clean(p)
+	p = filepath.Clean(osPath(p))
 	for i := 0; i < 3 && !isGameDir(p); i++ {
 		l := strings.ToLower(winBase(p))
 		if l != "cyberpunk2077.exe" && l != "x64" && l != "bin" {
@@ -34,7 +37,124 @@ func gameRoot(p string) string {
 		}
 		p = filepath.Dir(p)
 	}
+	if !isGameDir(p) {
+		if g := gameBelow(p); g != "" {
+			return g
+		}
+	}
 	return p
+}
+
+// gameBelow: the one game folder right inside p, when p is the folder above it (a Steam library,
+// steamapps\common, Games ...). "" when there is none or more than one.
+func gameBelow(p string) string {
+	var found []string
+	look := func(dir string) {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			return
+		}
+		for _, e := range ents {
+			if q := filepath.Join(dir, e.Name()); (e.IsDir() || e.Type()&os.ModeSymlink != 0) && isGameDir(q) {
+				found = append(found, q)
+			}
+		}
+	}
+	look(p)
+	look(filepath.Join(p, "common"))
+	look(filepath.Join(p, "steamapps", "common"))
+	if len(found) == 1 {
+		return found[0]
+	}
+	return ""
+}
+
+// gameDirWhy says why p is not a game folder, as the player can check it: what Frame Lab sees there.
+// "" when it is one.
+func gameDirWhy(p string) string {
+	sep := `\`
+	if LinuxBeta {
+		sep = "/"
+	}
+	if p == "" {
+		return "no folder given"
+	}
+	st, err := os.Stat(p)
+	if err != nil {
+		return "Frame Lab can't open that folder (" + pathErr(err) + ")"
+	}
+	if !st.IsDir() {
+		return "that is a file, not a folder"
+	}
+	same := func(a, b string) bool { // Windows doesn't tell bin and Bin apart, Linux does
+		if LinuxBeta {
+			return a == b
+		}
+		return strings.EqualFold(a, b)
+	}
+	dir, at := p, "it"
+	for i, name := range []string{"bin", "x64", "Cyberpunk2077.exe"} {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			return "Frame Lab can't read " + at + " (" + pathErr(err) + ")"
+		}
+		hit, fold := "", ""
+		var names []string
+		for _, e := range ents {
+			switch {
+			case same(e.Name(), name):
+				hit = e.Name()
+			case strings.EqualFold(e.Name(), name):
+				fold = e.Name()
+			}
+			if len(names) < 8 && !strings.HasPrefix(e.Name(), ".") {
+				names = append(names, e.Name())
+			}
+		}
+		if hit == "" {
+			if fold != "" {
+				return fmt.Sprintf("%s has %s, not %s: Linux tells the two apart, and the game's mods need it spelled exactly %s", at, fold, name, name)
+			}
+			what := "folder"
+			if i == 2 {
+				what = "file"
+			}
+			has := "is empty"
+			if len(names) > 0 {
+				has = "has: " + strings.Join(names, ", ")
+				if len(ents) > len(names) {
+					has += ", ..."
+				}
+			}
+			return fmt.Sprintf("%s has no %s %s (%s %s)", at, name, what, at, has)
+		}
+		dir = filepath.Join(dir, hit)
+		if i == 0 {
+			at = "bin"
+		} else {
+			at = "bin" + sep + "x64"
+		}
+	}
+	if st, err := os.Stat(dir); err != nil {
+		return "Frame Lab can't open " + at + sep + "Cyberpunk2077.exe (" + pathErr(err) + ")"
+	} else if st.IsDir() {
+		return at + sep + "Cyberpunk2077.exe is a folder, not the game's exe"
+	}
+	return ""
+}
+
+// pathErr: why a folder couldn't be opened, in words
+func pathErr(err error) string {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		if LinuxBeta {
+			return "it doesn't exist for Frame Lab: started from a Flatpak, Snap, container (distrobox, toolbox) or with sudo, it can't see the same folders. Start it from a normal terminal as yourself"
+		}
+		return "it doesn't exist"
+	case errors.Is(err, fs.ErrPermission):
+		return "no permission to read it"
+	}
+	return err.Error()
 }
 
 func isGameDir(p string) bool {

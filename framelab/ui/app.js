@@ -3015,7 +3015,7 @@ function renderSettings(force) {
   const keyOpt = (vk) => { const list = S.hotkeys || [{ vk, name: vk === (c.felt_key || 121) ? st.keys.felt : st.keys.mark }]; return list.map(k => `<option value="${k.vk}" ${k.vk === vk ? 'selected' : ''}>${esc(k.name)}</option>`).join(''); };
   root.innerHTML = `<div class="set-grid"><div class="card set-main"><h2>Game builds</h2><div id="set-builds">${c.builds.map((b, i) => buildBlock(i, b)).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:6px"><button class="btn2 small" id="set-find">Find game installs</button><button class="btn2 small" id="set-add">Add a build</button></div>
-    <div class="dimmer small" style="margin-top:6px">A build is one Cyberpunk 2077 folder (the one with bin\\x64 in it). ${LX() ? 'Find game installs looks at Steam (Flatpak and Snap too), Heroic, and the usual folders in ~/Games (Lutris prefixes too).' : 'Find game installs looks at Steam, GOG, Epic, the running game, the usual folders on every drive and copies next to them.'}
+    <div class="dimmer small" style="margin-top:6px">A build is one Cyberpunk 2077 folder (the one with ${LX() ? 'bin/x64' : 'bin\\x64'} in it). ${LX() ? 'Find game installs looks at Steam (Flatpak and Snap too), Heroic, and the usual folders in ~/Games (Lutris prefixes too).' : 'Find game installs looks at Steam, GOG, Epic, the running game, the usual folders on every drive and copies next to them.'}
       If Mod Organizer 2 runs a build, give its MO2 folder: MO2 keeps the mods outside the game folder, so without it Frame Lab sees a game with no mods.</div>
     <h2 style="margin-top:18px">Look</h2><div class="form">
       <label>Light or dark</label><div><select id="set-theme"><option value="system">${LX() ? 'Follow the system' : 'Follow Windows'}</option><option value="dark">Dark</option><option value="light">Light</option></select> <span class="dimmer small">changes straight away, on this PC</span></div>
@@ -3076,12 +3076,12 @@ function renderSettings(force) {
       const row = br.closest('.bblock'), pin = $('[data-bp]', row), nin = $('[data-bn]', row);
       br.disabled = true;
       try {
-        const r = await api('pickfolder', { kind: 'build', title: 'Pick the Cyberpunk 2077 folder (the one with bin\\x64 in it)', start: pin.value.trim().replace(/^"|"$/g, '') });
+        const r = await api('pickfolder', { kind: 'build', title: 'Pick the Cyberpunk 2077 folder (the one with ' + (LX() ? 'bin/x64' : 'bin\\x64') + ' in it)', start: pin.value.trim().replace(/^"|"$/g, '') });
         if (r.path) {
           pin.value = r.path;
           if (!nin.value.trim() && r.name) nin.value = r.name;
           dirty();
-          toast(r.game ? 'Game folder set. Press Save.' : 'That folder has no bin\\x64\\Cyberpunk2077.exe: pick the game folder itself.', !r.game);
+          toast(r.game ? 'Game folder set. Press Save.' : 'Not the game folder: ' + (r.why || 'no ' + (LX() ? 'bin/x64/Cyberpunk2077.exe' : 'bin\\x64\\Cyberpunk2077.exe') + ' in it') + '. Pick the folder that has ' + (LX() ? 'bin/x64' : 'bin\\x64') + ' in it.', !r.game);
         }
       } catch (x) { toast(x.message, true); }
       br.disabled = false;

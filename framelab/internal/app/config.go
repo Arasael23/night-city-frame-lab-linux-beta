@@ -13,7 +13,7 @@ import (
 	"sync"
 )
 
-const Version = "2.5.2"
+const Version = "2.5.3"
 
 type BuildCfg struct {
 	Name string `json:"name"`
@@ -140,7 +140,7 @@ func (s *Settings) Set(c Config) error {
 			return fmt.Errorf("build %d has no game folder", i+1)
 		}
 		if !isGameDir(b.Path) && !old[cleanKey(b.Path)] {
-			return fmt.Errorf("%s is not a Cyberpunk 2077 folder: pick the folder that has bin\\x64\\Cyberpunk2077.exe in it", b.Path)
+			return fmt.Errorf("%s is not a Cyberpunk 2077 folder: %s. Pick the folder that has %s in it", b.Path, gameDirWhy(b.Path), exeRel())
 		}
 		if b.Name == "" {
 			b.Name = buildName(storeOf(b.Path), b.Path, taken)

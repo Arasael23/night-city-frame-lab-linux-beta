@@ -1,4 +1,4 @@
-Night City Frame Lab 2.5.2 - Linux beta
+Night City Frame Lab 2.5.3 - Linux beta
 =======================================
 
 A cut-down Frame Lab for Cyberpunk 2077 on Linux: Steam with Proton, Heroic, Lutris.
@@ -35,8 +35,10 @@ How to start
    (If it says "Permission denied": chmod +x NightCityFrameLab)
 3. Frame Lab opens in your browser. If it doesn't, open the address it prints in the terminal.
    Leave the terminal open while you use it. Ctrl+C in the terminal quits Frame Lab.
-4. Settings > Find game installs. Or Add a build and type the game folder (the one with bin/x64
-   in it).
+4. Settings > Find game installs. Or Add a build, then Browse to the game folder (the one with
+   bin/x64 in it) or type or paste it. A Steam library folder or a Wine path (Z:\...) works too.
+   If a folder isn't taken, the message (also printed in the terminal) says what Frame Lab sees
+   there: please post it if you think it's wrong.
 5. Record > Start session. Start the game from Steam, Heroic or Lutris, play for about 10
    minutes, then quit the game. The report opens in Sessions.
 
